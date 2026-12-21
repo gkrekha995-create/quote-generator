@@ -1,0 +1,174 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Generator</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        #quote {
+            font-size: 22px;
+            color: #444;
+            margin: 30px 0 15px;
+        }
+
+        #author {
+            color: #764ba2;
+            font-weight: bold;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        h2 {
+            margin-top: 35px;
+        }
+
+        .history-item {
+            background: #f3f3f3;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-align: left;
+        }
+
+        #message {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>✨ Quote Generator</h1>
+
+    <p id="quote">Click the button to get a quote!</p>
+    <p id="author"></p>
+
+    <button onclick="getQuote()">New Quote</button>
+
+    <p id="message"></p>
+
+    <h2>Quote History</h2>
+
+    <div id="history">
+        Loading history...
+    </div>
+
+</div>
+
+<script>
+
+async function getQuote() {
+    const message = document.getElementById("message");
+    message.innerText = "Loading...";
+
+    try {
+        const response = await fetch("/get_quote");
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error);
+        }
+
+        document.getElementById("quote").innerText =
+            '"' + data.quote + '"';
+
+        document.getElementById("author").innerText =
+            "- " + data.author;
+
+        message.innerText = "";
+
+        loadHistory();
+
+    } catch (error) {
+        message.innerText =
+            "Unable to fetch quote. Please try again.";
+    }
+}
+
+async function loadHistory() {
+    try {
+        const response = await fetch("/history");
+        const quotes = await response.json();
+
+        const history = document.getElementById("history");
+        history.innerHTML = "";
+
+        if (quotes.length === 0) {
+            history.innerText = "No quotes saved yet.";
+            return;
+        }
+
+        quotes.forEach(item => {
+            const div = document.createElement("div");
+            div.className = "history-item";
+
+            const quote = document.createElement("p");
+            quote.textContent = '"' + item.text + '"';
+
+            const author = document.createElement("strong");
+            author.textContent = "- " + item.author;
+
+            const date = document.createElement("small");
+            date.textContent = " | " + item.fetched_at;
+
+            div.appendChild(quote);
+            div.appendChild(author);
+            div.appendChild(date);
+
+            history.appendChild(div);
+        });
+
+    } catch (error) {
+        document.getElementById("history").innerText =
+            "Unable to load history.";
+    }
+}
+
+loadHistory();
+
+</script>
+
+</body>
+</html>
